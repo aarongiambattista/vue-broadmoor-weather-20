@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Broadmoor Weather 2.0</string>
+    <string name="title_activity_main">Broadmoor Weather 2.0</string>
+    <string name="package_name">io.giambattista.broadmoor2</string>
+    <string name="custom_url_scheme">io.giambattista.broadmoor2</string>
+</resources>
