@@ -10,7 +10,14 @@ export default defineConfig([
     files: ['**/*.{js,mjs,jsx,vue}'],
   },
 
-  globalIgnores(['**/dist/**', '**/dist-ssr/**', '**/coverage/**']),
+  globalIgnores([
+    '**/dist/**',
+    '**/dist-ssr/**',
+    '**/coverage/**',
+    // Native platform projects contain the copied (minified) web bundle.
+    '**/android/**',
+    '**/ios/**',
+  ]),
 
   {
     languageOptions: {

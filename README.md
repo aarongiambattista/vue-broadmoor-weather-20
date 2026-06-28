@@ -11,8 +11,12 @@ It reuses the original app's data layer unchanged:
 - `GET /api/GetWeather` — up to 1000 `WeatherData` rows, newest first
 - `GET /api/GetWeatherStats` — `{ stats30d, statsAllTime }` hi/lo aggregates
 
-On the deployed site the API is same-origin; inside the Capacitor (Android/iOS)
-shell it targets `https://broadmoor.giambattista.io` via `CapacitorHttp`.
+Both web and native builds fetch directly from the standalone Function App at
+`https://broadmoorapi.azurewebsites.net` (override with `VITE_API_BASE`), **not**
+through any Azure Static Web Apps "linked API" — so this app has no dependency on
+the SWA backend wiring. Native (Capacitor) routes this via `CapacitorHttp`; the web
+build makes a normal cross-origin request — see **Deploy** below for the one-time
+CORS setting.
 
 ## Stack
 
@@ -68,6 +72,50 @@ npm run dev      # http://localhost:5173
 npm run build    # → dist/
 npm run lint
 ```
+
+## Deploy the web app (Azure Static Web Apps → broadmoorweather.giambattista.io)
+
+`.github/workflows/azure-static-web-apps.yml` builds `dist/` with Node 20 and
+uploads it to the Static Web App. There is **no linked API** (`api_location: ''`).
+
+**One-time setup:**
+1. Create a Static Web App in Azure (Plan: any; deployment source: GitHub, or
+   "Other" and let this workflow push). **Build details don't matter** — the
+   workflow builds and uploads a prebuilt `dist/`.
+2. In the SWA → **Manage deployment token**, copy the token.
+3. In the GitHub repo → **Settings → Secrets and variables → Actions**, add a
+   secret named **`AZURE_STATIC_WEB_APPS_API_TOKEN`** with that value.
+4. Push to `main` → the workflow deploys. PRs get preview environments; closing a
+   PR tears its preview down.
+5. **Custom domain:** SWA → **Custom domains** → add `broadmoorweather.giambattista.io`,
+   then create the **CNAME** it tells you to at your DNS provider.
+
+`public/staticwebapp.config.json` (copied into `dist/` on build) handles the SPA
+navigation fallback and asset caching.
+
+### ⚠️ CORS — one setting on the Function App
+
+The web app is served from `broadmoorweather.giambattista.io` but the API is on
+`broadmoorapi.azurewebsites.net` — a **different origin** — so the browser needs
+the API to allow it. Because the app calls the Function App **directly** (not via
+an SWA proxy), the Function App's own CORS settings apply:
+
+**Azure portal → Function App `broadmoorapi` → API → CORS → Allowed Origins**, add:
+
+```
+https://broadmoorweather.giambattista.io
+```
+
+then **Save**. (Or `*` to allow any origin — but `*` can't be combined with
+"Enable Access-Control-Allow-Credentials", which should stay **unchecked** here;
+the app sends no credentials.) Azure adds the `Access-Control-Allow-Origin` header
+and handles any preflight automatically. CORS is keyed on the **calling** origin
+(the web app), so the API domain itself doesn't go in this list.
+
+The functions are anonymous (no key needed) and the requests are simple `GET`s.
+The **native Android/iOS apps are unaffected** (CapacitorHttp bypasses CORS).
+v1's web app, served same-origin from `broadmoor.giambattista.io`, is also
+unaffected. SWA config cannot proxy to an external API, so CORS is the fix.
 
 ## Android
 

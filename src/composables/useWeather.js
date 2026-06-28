@@ -9,12 +9,16 @@
  *   GET /api/GetWeather       → array of rows, newest first (TOP 1000 by dateutc)
  *   GET /api/GetWeatherStats  → { stats30d, statsAllTime } with *_high / *_low
  *
- * On the deployed site the API is same-origin; inside the Capacitor shell there
- * is no same-origin backend, so we target the live domain and let CapacitorHttp
- * route the request natively (bypassing browser CORS).
+ * Both web and native builds fetch directly from the standalone Function App
+ * (`broadmoorapi.azurewebsites.net`), NOT through the Static Web Apps linked-API
+ * route — so this app has no dependency on any SWA's linked API. Hitting the
+ * Function App directly means its own App Service CORS settings apply cleanly:
+ * add the web origin (https://broadmoorweather.giambattista.io) under the Function
+ * App → CORS → Allowed Origins. The functions are anonymous (no key needed) and
+ * the requests are simple GETs (no preflight). Native (Capacitor) routes the same
+ * URL via CapacitorHttp, bypassing CORS entirely. Override with VITE_API_BASE.
  */
 import { reactive, computed, readonly } from 'vue'
-import { Capacitor } from '@capacitor/core'
 import {
   buildSeries,
   forecast,
@@ -29,7 +33,7 @@ import {
   rowLabelDate,
 } from '@/lib/derive'
 
-const API_BASE = Capacitor.isNativePlatform() ? 'https://broadmoor.giambattista.io' : ''
+const API_BASE = import.meta.env.VITE_API_BASE || 'https://broadmoorapi.azurewebsites.net'
 
 // If the data on screen is older than this, force a fresh fetch (stops the app
 // showing hours-old readings after sitting in the background).
