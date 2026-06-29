@@ -117,4 +117,16 @@ const { records } = useWeather()
 .right {
   text-align: right;
 }
+
+/* On narrow screens each card spans the full width, so the default space-between
+   would fling the 30-day and all-time columns to the far edges (large center gap).
+   Cap the body to a compact, centered cluster that mirrors the desktop card
+   proportions. Desktop is unaffected. */
+@media (max-width: 640px) {
+  .rec-body {
+    max-width: 240px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
 </style>

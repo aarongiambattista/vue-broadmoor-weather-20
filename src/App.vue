@@ -101,7 +101,11 @@ onBeforeUnmount(() => {
 <style scoped>
 .root {
   min-height: 100vh;
-  padding: 24px 22px 30px;
+  /* Base padding + device safe-area insets so the header clears the status bar /
+     notch on native (Capacitor) and notched browsers. On the web these insets
+     resolve to 0, leaving the original 24/22/30 spacing unchanged. */
+  padding: calc(24px + env(safe-area-inset-top)) calc(22px + env(safe-area-inset-right))
+    calc(30px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left));
   background: var(--bg);
   color: var(--text);
   font-family: 'Manrope', system-ui, sans-serif;
