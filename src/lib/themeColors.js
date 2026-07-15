@@ -18,6 +18,7 @@ export function themeColors(theme) {
         press: '#ff9f43',
         wind: ['#cfeee8', '#7bd6c8', '#21b9a4', '#0c7d70'],
         solar: '#f5b50a',
+        uv: '#a45cff',
         rain: '#5b8cff',
       }
     : {
@@ -33,6 +34,7 @@ export function themeColors(theme) {
         press: '#ffb35c',
         wind: ['#1d4f48', '#2a8a7c', '#31cdb5', '#67e9d5'],
         solar: '#ffd24a',
+        uv: '#b47bff',
         rain: '#6f9bff',
       }
 }

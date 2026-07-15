@@ -15,6 +15,8 @@ import PressureTendency from './components/PressureTendency.vue'
 import RainAccumulation from './components/RainAccumulation.vue'
 import UvGauge from './components/UvGauge.vue'
 import FeelsLikeGauge from './components/FeelsLikeGauge.vue'
+import UvChart from './components/UvChart.vue'
+import SolarChart from './components/SolarChart.vue'
 import LightningProximity from './components/LightningProximity.vue'
 import RecordsStrip from './components/RecordsStrip.vue'
 import { useWeather } from '@/composables/useWeather'
@@ -23,10 +25,14 @@ const { state, fetchData, maybeRefresh, startAutoRefresh, stopAutoRefresh } = us
 
 const comfortRef = useTemplateRef('comfortRef')
 const pressRef = useTemplateRef('pressRef')
+const uvRef = useTemplateRef('uvRef')
+const solarRef = useTemplateRef('solarRef')
 
 function onResetZoom() {
   comfortRef.value?.resetZoom()
   pressRef.value?.resetZoom()
+  uvRef.value?.resetZoom()
+  solarRef.value?.resetZoom()
 }
 
 let onVisibility, onResume
@@ -81,6 +87,12 @@ onBeforeUnmount(() => {
       <div class="row">
         <UvGauge />
         <FeelsLikeGauge />
+      </div>
+
+      <!-- Row D: uv + solar charts -->
+      <div class="row">
+        <UvChart ref="uvRef" />
+        <SolarChart ref="solarRef" />
       </div>
 
       <!-- Lightning -->

@@ -122,7 +122,7 @@ function labelFor(date, range) {
  */
 export function buildSeries(rows, range) {
   const asc = ascending(rows)
-  const empty = { cats: [], temp: [], dew: [], feels: [], press: [], hum: [] }
+  const empty = { cats: [], temp: [], dew: [], feels: [], press: [], hum: [], uv: [], solar: [] }
   if (!asc.length) return empty
   const hours = RANGE_HOURS[range] || 24
   const latest = rowTime(asc[asc.length - 1])
@@ -136,6 +136,8 @@ export function buildSeries(rows, range) {
     feels: win.map((r) => num(r.feelsLike)),
     press: win.map((r) => num(r.baromrelin)),
     hum: win.map((r) => num(r.humidity)),
+    uv: win.map((r) => num(r.uv)),
+    solar: win.map((r) => num(r.solarradiation)),
   }
 }
 

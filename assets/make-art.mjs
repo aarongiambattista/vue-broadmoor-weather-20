@@ -25,7 +25,7 @@ function rays(cx, cy, rIn, rOut, n = 8) {
 // art group markup (within 0..400)
 const ART = `
   <g>
-    <text x="232" y="340" font-family="DM Sans, Segoe UI, Arial, sans-serif" font-size="350" font-weight="700" fill="#FFFFFF" fill-opacity="0.62" text-anchor="middle">G</text>
+    <text x="232" y="340" font-family="DM Sans, Segoe UI, Arial, sans-serif" font-size="350" font-weight="700" fill="#FF3B30" fill-opacity="0.9" text-anchor="middle">B</text>
     ${rays(150, 150, 86, 122)}
     <circle cx="150" cy="150" r="70" fill="${SUN}"/>
     <g>
