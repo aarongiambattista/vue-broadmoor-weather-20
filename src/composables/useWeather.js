@@ -44,6 +44,7 @@ const state = reactive({
   theme: localStorage.getItem('bw-theme') || 'aurora',
   range: '24h',
   lightningWindow: '24h',
+  loadedHours: 0,
   rows: [],
   stats: { stats30d: null, statsAllTime: null },
   isFetching: false,
@@ -142,25 +143,35 @@ function setTheme(theme) {
   state.theme = theme
   localStorage.setItem('bw-theme', theme)
 }
-function setRange(range) {
+async function setRange(range) {
   state.range = range
+  const hoursMap = { '24h': 24, '7d': 168, '30d': 720 }
+  const neededHours = hoursMap[range] || 24
+
+  if (neededHours > state.loadedHours) {
+    await fetchData(neededHours)
+  }
 }
 function setLightningWindow(w) {
   state.lightningWindow = w
 }
 
-async function fetchData() {
+async function fetchData(forceHours = null) {
   if (state.isFetching) return
   state.isFetching = true
   try {
+    const hoursMap = { '24h': 24, '7d': 168, '30d': 720 }
+    const targetHours = forceHours || hoursMap[state.range] || 24
+
     const [weatherRes, statsRes] = await Promise.all([
-      fetch(`${API_BASE}/api/GetWeather`),
+      fetch(`${API_BASE}/api/GetWeather?hours=${targetHours}`),
       fetch(`${API_BASE}/api/GetWeatherStats`),
     ])
     const data = await weatherRes.json()
     const stats = await statsRes.json()
 
     state.rows = Array.isArray(data) ? data : []
+    state.loadedHours = targetHours
     state.stats = {
       stats30d: stats?.stats30d || null,
       statsAllTime: stats?.statsAllTime || null,
