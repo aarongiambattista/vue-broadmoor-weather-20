@@ -9,7 +9,7 @@ import { useWeather } from '@/composables/useWeather'
 
 defineEmits(['reset-zoom'])
 
-const { state, setRange, setTheme } = useWeather()
+const { state, setRange, setTheme, fetchData } = useWeather()
 
 const RANGES = [
   { key: '24h', label: '24H' },
@@ -46,7 +46,8 @@ const THEMES = [
         @update:model-value="setTheme"
       />
 
-      <button class="reset-btn" @click="$emit('reset-zoom')">RESET ZOOM</button>
+      <button class="action-btn" @click="fetchData()">SYNC API</button>
+      <button class="action-btn" @click="$emit('reset-zoom')">RESET ZOOM</button>
     </div>
   </div>
 </template>
@@ -107,7 +108,7 @@ const THEMES = [
   color: var(--text);
   letter-spacing: 0.02em;
 }
-.reset-btn {
+.action-btn {
   padding: 8px 14px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -120,7 +121,7 @@ const THEMES = [
   font-family: inherit;
   box-shadow: var(--shadow);
 }
-.reset-btn:hover {
+.action-btn:hover {
   color: var(--text);
 }
 </style>
