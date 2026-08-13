@@ -1,12 +1,12 @@
 <script setup>
 /**
- * StormPrediction — simple alert block using the 3-hour pressure tendency 
- * to forecast upcoming storms or unsettled weather.
+ * StormPrediction — alert block using 3-hour pressure tendency 
+ * and next-hour potential precipitation forecast.
  */
 import { computed } from 'vue'
 import { useWeather } from '@/composables/useWeather'
 
-const { forecastInfo } = useWeather()
+const { forecastInfo, potentialPrecip } = useWeather()
 
 const prediction = computed(() => {
   const f = forecastInfo.value
@@ -18,7 +18,7 @@ const prediction = computed(() => {
       icon: '⛈️',
       color: 'var(--text)',
       bgClass: 'alert-high',
-      iconBg: 'rgba(239, 68, 68, 0.2)'
+      iconBg: 'rgba(239, 68, 68, 0.2)',
     }
   } else if (f.label === 'Falling') {
     return {
@@ -27,7 +27,7 @@ const prediction = computed(() => {
       icon: '🌧️',
       color: 'var(--text)',
       bgClass: 'alert-warn',
-      iconBg: 'rgba(245, 158, 11, 0.2)'
+      iconBg: 'rgba(245, 158, 11, 0.2)',
     }
   } else if (f.dir === 1) {
     return {
@@ -36,7 +36,7 @@ const prediction = computed(() => {
       icon: '☀️',
       color: 'var(--text)',
       bgClass: 'alert-good',
-      iconBg: 'rgba(16, 185, 129, 0.2)'
+      iconBg: 'rgba(16, 185, 129, 0.2)',
     }
   }
   
@@ -46,7 +46,7 @@ const prediction = computed(() => {
     icon: '☁️',
     color: 'var(--text)',
     bgClass: 'alert-steady',
-    iconBg: 'rgba(107, 114, 128, 0.2)'
+    iconBg: 'rgba(107, 114, 128, 0.2)',
   }
 })
 </script>
@@ -55,17 +55,36 @@ const prediction = computed(() => {
   <section class="storm-panel">
     <header class="sp-head">
       <div>
-        <div class="sp-title">STORM PREDICTION</div>
-        <div class="sp-sub">Based on 3-hour pressure shift</div>
+        <div class="sp-title">STORM & PRECIPITATION</div>
+        <div class="sp-sub">Pressure shift & next-hour rain forecast</div>
       </div>
     </header>
 
     <div class="sp-body">
-      <div class="prediction-card" :class="prediction.bgClass">
-        <div class="icon" :style="{ background: prediction.iconBg }">{{ prediction.icon }}</div>
-        <div class="details">
-          <div class="level">{{ prediction.level }}</div>
-          <div class="message">{{ prediction.message }}</div>
+      <div class="sp-summary">
+        <div class="prediction-card" :class="prediction.bgClass">
+          <div class="icon" :style="{ background: prediction.iconBg }">{{ prediction.icon }}</div>
+          <div class="details">
+            <div class="level">{{ prediction.level }}</div>
+            <div class="message">{{ prediction.message }}</div>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="stat-val" :class="potentialPrecip.levelClass">
+              {{ potentialPrecip.chanceFormatted }}
+            </div>
+            <div class="stat-label">CHANCE (NEXT 1 HR)</div>
+            <div class="stat-sub">{{ potentialPrecip.intensity }}</div>
+          </div>
+          <div class="stat">
+            <div class="stat-val precip-amt">
+              {{ potentialPrecip.amount }}
+            </div>
+            <div class="stat-label">POTENTIAL PRECIP (1 HR)</div>
+            <div class="stat-sub">{{ potentialPrecip.description }}</div>
+          </div>
         </div>
       </div>
     </div>
@@ -88,7 +107,9 @@ const prediction = computed(() => {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  margin-bottom: 24px;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
 }
 .sp-title {
   font-size: 13px;
@@ -104,15 +125,23 @@ const prediction = computed(() => {
 }
 .sp-body {
   display: flex;
-  flex-direction: column;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: stretch;
   flex: 1;
+}
+.sp-summary {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
   justify-content: center;
 }
 .prediction-card {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 22px 20px;
+  gap: 13px;
+  padding: 14px 16px;
   border-radius: 15px;
   border: 1px solid var(--border);
   transition: all 0.3s ease;
@@ -132,21 +161,21 @@ const prediction = computed(() => {
   background: linear-gradient(135deg, rgba(107, 114, 128, 0.08), rgba(75, 85, 99, 0.05));
 }
 .icon {
-  width: 52px;
-  height: 52px;
-  border-radius: 14px;
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 28px;
+  font-size: 23px;
   flex-shrink: 0;
 }
 .level {
-  font-size: 11px;
+  font-size: 10.5px;
   letter-spacing: 0.12em;
   font-weight: 800;
   text-transform: uppercase;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
   color: var(--muted);
 }
 .prediction-card.alert-high .level { color: #ef4444; }
@@ -154,9 +183,67 @@ const prediction = computed(() => {
 .prediction-card.alert-good .level { color: #10b981; }
 
 .message {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: var(--text);
-  line-height: 1.3;
+  line-height: 1.2;
+}
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.stat {
+  padding: 12px 13px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.stat-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 21px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.1;
+}
+.stat-val.precip-high {
+  color: #ef4444;
+}
+.stat-val.precip-mod-high {
+  color: #f97316;
+}
+.stat-val.precip-mod {
+  color: var(--c-rain, #38bdf8);
+}
+.stat-val.precip-low {
+  color: #f59e0b;
+}
+.stat-val.precip-none {
+  color: var(--muted);
+}
+.stat-val.precip-amt {
+  font-size: 18px;
+  color: var(--c-rain, #38bdf8);
+}
+.stat-label {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  font-weight: 700;
+  margin-top: 4px;
+}
+.stat-sub {
+  font-size: 10.5px;
+  color: var(--faint);
+  font-weight: 600;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 </style>
+

@@ -213,6 +213,134 @@ export function deriveStrikes(rows) {
   return strikes
 }
 
+/**
+ * Potential precipitation forecast in the next hour.
+ * Combines relative humidity, dew point depression, 3-hour pressure tendency,
+ * active rain rate, and lightning proximity into a probability (%) and estimated accumulation range (in).
+ */
+export function derivePotentialPrecipitation(latest, forecastInfo) {
+  if (!latest || latest.tempf == null) {
+    return {
+      chance: 0,
+      chanceFormatted: '--',
+      amount: '--',
+      intensity: 'Unknown',
+      description: 'Insufficient data',
+      levelClass: 'precip-none',
+      icon: '☁️',
+      factors: [],
+    }
+  }
+
+  const temp = +latest.tempf
+  const hum = +latest.humidity || 0
+  const dew = +latest.dewPoint || 0
+  const depression = Math.max(0, temp - dew)
+  const hourlyRain = +latest.hourlyrainin || 0
+  const lightHour = +latest.lightning_hour || 0
+  const lightDist = latest.lightning_distance != null ? +latest.lightning_distance : null
+
+  let chance = 0
+  const factors = []
+
+  // 1. Humidity & Dew Point Depression baseline
+  if (depression <= 2 && hum >= 90) {
+    chance += 50
+    factors.push('High humidity / saturated air')
+  } else if (depression <= 4 && hum >= 80) {
+    chance += 35
+    factors.push('Humid / near saturation')
+  } else if (depression <= 8 && hum >= 70) {
+    chance += 20
+  } else if (hum >= 60) {
+    chance += 10
+  } else if (hum < 40) {
+    chance -= 10
+  }
+
+  // 2. Pressure trend
+  if (forecastInfo?.label === 'Falling fast') {
+    chance += 35
+    factors.push('Rapid pressure drop')
+  } else if (forecastInfo?.label === 'Falling') {
+    chance += 18
+    factors.push('Falling pressure')
+  } else if (forecastInfo?.label === 'Rising fast') {
+    chance -= 25
+  } else if (forecastInfo?.label === 'Rising') {
+    chance -= 10
+  }
+
+  // 3. Lightning activity
+  if (lightHour > 0 || (lightDist != null && lightDist <= 15)) {
+    chance += 25
+    factors.push('Nearby lightning activity')
+  } else if (lightDist != null && lightDist <= 30) {
+    chance += 10
+  }
+
+  // 4. Current / Recent Rain
+  if (hourlyRain > 0) {
+    chance = Math.max(chance + 30, 80)
+    factors.push('Active rain detected')
+  }
+
+  // Clamp chance between 0 and 95%
+  chance = Math.min(Math.max(Math.round(chance / 5) * 5, 0), 95)
+
+  // Determine amount, intensity, and description
+  let amount = '0.00"'
+  let intensity = 'None'
+  let description = 'No rain expected'
+  let levelClass = 'precip-none'
+  let icon = '☀️'
+
+  if (chance >= 80) {
+    if (lightHour > 0 || forecastInfo?.label === 'Falling fast' || hourlyRain >= 0.2) {
+      amount = '0.25" – 0.75"+'
+      intensity = 'Heavy Rain / T-Storms'
+      description = 'High likelihood of heavy downpours'
+      levelClass = 'precip-high'
+      icon = '⛈️'
+    } else {
+      amount = '0.15" – 0.40"'
+      intensity = 'Likely Rain'
+      description = 'Steady precipitation expected'
+      levelClass = 'precip-mod-high'
+      icon = '🌧️'
+    }
+  } else if (chance >= 50) {
+    amount = '0.05" – 0.20"'
+    intensity = 'Showers Likely'
+    description = 'Scattered rain showers probable'
+    levelClass = 'precip-mod'
+    icon = '🌧️'
+  } else if (chance >= 25) {
+    amount = '< 0.05"'
+    intensity = 'Slight Chance'
+    description = 'Isolated sprinkles or brief shower possible'
+    levelClass = 'precip-low'
+    icon = '🌦️'
+  } else {
+    amount = '0.00"'
+    intensity = 'Unlikely'
+    description = 'Precipitation unlikely in the next hour'
+    levelClass = 'precip-none'
+    icon = hum > 70 ? '⛅' : '☀️'
+  }
+
+  return {
+    chance,
+    chanceFormatted: `${chance}%`,
+    amount,
+    intensity,
+    description,
+    levelClass,
+    icon,
+    factors,
+  }
+}
+
 /** Rolling rain totals (in) from the latest row, hourly → yearly. */
 export function rainAccumulation(latest) {
   const n = (v) => (v == null || Number.isNaN(+v) ? 0 : +v)
@@ -230,3 +358,5 @@ export function rainAccumulation(latest) {
 }
 
 export { DIRS, RANGE_HOURS }
+
+

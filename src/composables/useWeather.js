@@ -25,6 +25,7 @@ import {
   windRose,
   deriveStrikes,
   rainAccumulation,
+  derivePotentialPrecipitation,
   conditionChip,
   cardinal,
   dewWord,
@@ -91,6 +92,7 @@ const forecastInfo = computed(() => forecast(state.rows))
 const rose = computed(() => windRose(state.rows))
 const strikes = computed(() => deriveStrikes(state.rows))
 const rain = computed(() => rainAccumulation(latest.value))
+const potentialPrecip = computed(() => derivePotentialPrecipitation(latest.value, forecastInfo.value))
 
 const rangeLabel = computed(
   () =>
@@ -241,6 +243,7 @@ export function useWeather() {
     rose,
     strikes,
     rain,
+    potentialPrecip,
     records,
     rangeLabel,
     latest,
