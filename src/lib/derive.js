@@ -79,19 +79,11 @@ export function rowTime(row) {
     const t = Date.parse(row.date)
     if (!Number.isNaN(t)) return t
   }
-  if (row.LocalTimeCST) {
-    const t = Date.parse(row.LocalTimeCST)
-    if (!Number.isNaN(t)) return t
-  }
   return NaN
 }
 
-/** Best display Date for a row — LocalTimeCST when present (already Central). */
+/** Best display Date for a row in local time zone from the true UTC timestamp. */
 export function rowLabelDate(row) {
-  if (row?.LocalTimeCST) {
-    const t = Date.parse(row.LocalTimeCST)
-    if (!Number.isNaN(t)) return new Date(t)
-  }
   const t = rowTime(row)
   return Number.isNaN(t) ? null : new Date(t)
 }
@@ -202,7 +194,12 @@ export function deriveStrikes(rows) {
   const strikes = []
   let seen = null
   for (const r of asc) {
-    const time = r.lightning_time ? Date.parse(r.lightning_time) : NaN
+    const time =
+      r.lightning_time != null && !Number.isNaN(+r.lightning_time)
+        ? +r.lightning_time
+        : r.lightning_time
+          ? Date.parse(r.lightning_time)
+          : NaN
     const dist = +r.lightning_distance
     if (Number.isNaN(time) || Number.isNaN(dist)) continue
     if (time !== seen) {

@@ -32,6 +32,7 @@ import {
   uvExposure,
   uvBand,
   rowLabelDate,
+  rowTime,
 } from '@/lib/derive'
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'https://broadmoorapi.azurewebsites.net'
@@ -181,10 +182,10 @@ async function fetchData(forceHours = null) {
 
     if (state.rows.length) {
       // Format last-sync in the viewer's local zone from the true timestamp.
-      // (LocalTimeCST is Central mislabeled with 'Z', so don't use it here.)
       const l = state.rows[0]
-      const d = new Date(l.date || l.dateutc)
-      if (!Number.isNaN(d.getTime())) {
+      const t = rowTime(l)
+      const d = Number.isNaN(t) ? null : new Date(t)
+      if (d && !Number.isNaN(d.getTime())) {
         let h = d.getHours()
         const m = String(d.getMinutes()).padStart(2, '0')
         const ampm = h >= 12 ? 'PM' : 'AM'
@@ -223,7 +224,8 @@ function stopAutoRefresh() {
 /** "Detected Sat 4:05 PM"-style label for the last strike. */
 function formatStrikeTime(time) {
   if (!time) return '--'
-  const d = time instanceof Date ? time : new Date(time)
+  const numTime = typeof time === 'string' && !Number.isNaN(+time) ? +time : time
+  const d = numTime instanceof Date ? numTime : new Date(numTime)
   if (Number.isNaN(d.getTime())) return '--'
   const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
   let h = d.getHours()
