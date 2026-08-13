@@ -18,6 +18,7 @@ import FeelsLikeGauge from './components/FeelsLikeGauge.vue'
 import UvChart from './components/UvChart.vue'
 import SolarChart from './components/SolarChart.vue'
 import LightningProximity from './components/LightningProximity.vue'
+import StormPrediction from './components/StormPrediction.vue'
 import RecordsStrip from './components/RecordsStrip.vue'
 import { useWeather } from '@/composables/useWeather'
 
@@ -95,9 +96,10 @@ onBeforeUnmount(() => {
         <SolarChart ref="solarRef" />
       </div>
 
-      <!-- Lightning -->
-      <div class="block">
+      <!-- Lightning & Storm -->
+      <div class="row">
         <LightningProximity />
+        <StormPrediction />
       </div>
 
       <!-- Records -->

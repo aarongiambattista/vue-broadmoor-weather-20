@@ -64,6 +64,9 @@ const lastStrikeDist = computed(() => {
   box-shadow: var(--shadow);
   padding: 20px;
   font-family: 'Manrope', system-ui, sans-serif;
+  flex: 1 1 320px;
+  display: flex;
+  flex-direction: column;
 }
 .lp-head {
   display: flex;
@@ -90,12 +93,14 @@ const lastStrikeDist = computed(() => {
   gap: 18px;
   flex-wrap: wrap;
   align-items: stretch;
+  flex: 1;
 }
 .lp-summary {
   flex: 1 1 240px;
   display: flex;
   flex-direction: column;
   gap: 11px;
+  justify-content: center;
 }
 .last-strike {
   display: flex;
