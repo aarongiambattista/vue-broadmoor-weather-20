@@ -33,6 +33,7 @@ import {
   uvBand,
   rowLabelDate,
   rowTime,
+  getCstParts,
 } from '@/lib/derive'
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'https://broadmoorapi.azurewebsites.net'
@@ -181,16 +182,10 @@ async function fetchData(forceHours = null) {
     }
 
     if (state.rows.length) {
-      // Format last-sync in the viewer's local zone from the true timestamp.
       const l = state.rows[0]
-      const t = rowTime(l)
-      const d = Number.isNaN(t) ? null : new Date(t)
-      if (d && !Number.isNaN(d.getTime())) {
-        let h = d.getHours()
-        const m = String(d.getMinutes()).padStart(2, '0')
-        const ampm = h >= 12 ? 'PM' : 'AM'
-        h = h % 12 || 12
-        state.lastSyncTime = `${h}:${m} ${ampm}`
+      const p = getCstParts(rowTime(l))
+      if (p) {
+        state.lastSyncTime = p.time12
       }
     }
     state.error = null
@@ -221,18 +216,12 @@ function stopAutoRefresh() {
   staleTimer = null
 }
 
-/** "Detected Sat 4:05 PM"-style label for the last strike. */
+/** "Detected Sat 4:05 PM"-style label for the last strike in CST. */
 function formatStrikeTime(time) {
   if (!time) return '--'
-  const numTime = typeof time === 'string' && !Number.isNaN(+time) ? +time : time
-  const d = numTime instanceof Date ? numTime : new Date(numTime)
-  if (Number.isNaN(d.getTime())) return '--'
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-  let h = d.getHours()
-  const m = String(d.getMinutes()).padStart(2, '0')
-  const ampm = h >= 12 ? 'PM' : 'AM'
-  h = h % 12 || 12
-  return `${days[d.getDay()]} ${h}:${m} ${ampm}`
+  const numTime = typeof time === 'string' && !Number.isNaN(+time) ? +time : (typeof time === 'number' ? time : Date.parse(time))
+  const p = getCstParts(numTime)
+  return p ? p.strikeFmt : '--'
 }
 
 export function useWeather() {

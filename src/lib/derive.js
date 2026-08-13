@@ -96,14 +96,83 @@ export function ascending(rows) {
     .sort((a, b) => rowTime(a) - rowTime(b))
 }
 
-/** Format an axis category label for a given range, matching the prototype. */
-function labelFor(date, range) {
-  if (!date) return ''
-  const h = date.getHours()
-  if (range === '24h') return String(h).padStart(2, '0') + ':00'
-  const h12 = h % 12 || 12
-  const md = `${date.getMonth() + 1}/${date.getDate()}`
-  return range === '7d' ? `${md} ${h12}${h < 12 ? 'a' : 'p'}` : md
+const CST_TZ = 'America/Chicago'
+
+/** Extract date & time parts explicitly in US Central Time (America/Chicago). */
+export function getCstParts(timestamp) {
+  if (timestamp == null || Number.isNaN(+timestamp)) return null
+  const d = new Date(+timestamp)
+  if (Number.isNaN(d.getTime())) return null
+
+  try {
+    const formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: CST_TZ,
+      hour: 'numeric',
+      minute: 'numeric',
+      hourCycle: 'h23',
+      month: 'numeric',
+      day: 'numeric',
+      weekday: 'short',
+    })
+    const parts = {}
+    for (const { type, value } of formatter.formatToParts(d)) {
+      parts[type] = value
+    }
+    const h24 = parseInt(parts.hour, 10) % 24
+    const h12 = h24 % 12 || 12
+    const ampm = h24 >= 12 ? 'PM' : 'AM'
+    const ap = h24 >= 12 ? 'p' : 'a'
+    const min = (parts.minute || '00').padStart(2, '0')
+    const month = parts.month
+    const day = parts.day
+    const weekday = parts.weekday
+
+    return {
+      h24,
+      h12,
+      ampm,
+      ap,
+      min,
+      month,
+      day,
+      weekday,
+      hh00: `${String(h24).padStart(2, '0')}:00`,
+      time12: `${h12}:${min} ${ampm}`,
+      md: `${month}/${day}`,
+      mdHour: `${month}/${day} ${h12}${ap}`,
+      strikeFmt: `${weekday} ${h12}:${min} ${ampm}`,
+    }
+  } catch {
+    let h = d.getHours()
+    const h12 = h % 12 || 12
+    const min = String(d.getMinutes()).padStart(2, '0')
+    const ampm = h >= 12 ? 'PM' : 'AM'
+    const ap = h >= 12 ? 'p' : 'a'
+    const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+    return {
+      h24: h,
+      h12,
+      ampm,
+      ap,
+      min,
+      month: String(d.getMonth() + 1),
+      day: String(d.getDate()),
+      weekday: days[d.getDay()],
+      hh00: `${String(h).padStart(2, '0')}:00`,
+      time12: `${h12}:${min} ${ampm}`,
+      md: `${d.getMonth() + 1}/${d.getDate()}`,
+      mdHour: `${d.getMonth() + 1}/${d.getDate()} ${h12}${ap}`,
+      strikeFmt: `${days[d.getDay()]} ${h12}:${min} ${ampm}`,
+    }
+  }
+}
+
+/** Format an axis category label for a given range in Central Time (CST/CDT). */
+function labelFor(timestamp, range) {
+  const p = getCstParts(timestamp)
+  if (!p) return ''
+  if (range === '24h') return p.hh00
+  return range === '7d' ? p.mdHour : p.md
 }
 
 /**
@@ -122,7 +191,7 @@ export function buildSeries(rows, range) {
   const win = asc.filter((r) => rowTime(r) >= cutoff)
   const num = (v) => (v == null || v === '' || Number.isNaN(+v) ? null : +v)
   return {
-    cats: win.map((r) => labelFor(rowLabelDate(r), range)),
+    cats: win.map((r) => labelFor(rowTime(r), range)),
     temp: win.map((r) => num(r.tempf)),
     dew: win.map((r) => num(r.dewPoint)),
     feels: win.map((r) => num(r.feelsLike)),
