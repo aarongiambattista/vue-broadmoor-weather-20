@@ -5,7 +5,7 @@
  * the theme. Owns the fetch lifecycle and auto-refresh listeners (mirroring the
  * original app), and routes RESET ZOOM to the two zoomable charts.
  */
-import { onMounted, onBeforeUnmount, useTemplateRef } from 'vue'
+import { ref, onMounted, onBeforeUnmount, useTemplateRef } from 'vue'
 import TopBar from './components/TopBar.vue'
 import HeroCurrent from './components/HeroCurrent.vue'
 import StatTiles from './components/StatTiles.vue'
@@ -20,9 +20,14 @@ import SolarChart from './components/SolarChart.vue'
 import LightningProximity from './components/LightningProximity.vue'
 import StormPrediction from './components/StormPrediction.vue'
 import RecordsStrip from './components/RecordsStrip.vue'
+import AlertSettingsModal from './components/AlertSettingsModal.vue'
 import { useWeather } from '@/composables/useWeather'
+import { usePushNotifications } from '@/composables/usePushNotifications'
 
 const { state, fetchData, maybeRefresh, startAutoRefresh, stopAutoRefresh } = useWeather()
+const { registerServiceWorker, checkSubscription } = usePushNotifications()
+
+const showAlertsModal = ref(false)
 
 const comfortRef = useTemplateRef('comfortRef')
 const pressRef = useTemplateRef('pressRef')
@@ -38,9 +43,11 @@ function onResetZoom() {
 
 let onVisibility, onResume
 
-onMounted(() => {
+onMounted(async () => {
   fetchData()
   startAutoRefresh()
+  await registerServiceWorker()
+  await checkSubscription()
 
   // Foreground resume triggers an immediate (stale-gated) refresh, since timers
   // are paused while backgrounded — reopening a long-idle app gets fresh data.
@@ -63,7 +70,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="root" :data-theme="state.theme">
-    <TopBar @reset-zoom="onResetZoom" />
+    <TopBar @reset-zoom="onResetZoom" @open-alerts="showAlertsModal = true" />
+    <AlertSettingsModal :show="showAlertsModal" @close="showAlertsModal = false" />
 
     <div class="content">
       <!-- Hero + stat tiles -->

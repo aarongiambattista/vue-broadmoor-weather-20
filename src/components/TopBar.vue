@@ -6,10 +6,12 @@
  */
 import SegmentedControl from './SegmentedControl.vue'
 import { useWeather } from '@/composables/useWeather'
+import { usePushNotifications } from '@/composables/usePushNotifications'
 
-defineEmits(['reset-zoom'])
+defineEmits(['reset-zoom', 'open-alerts'])
 
 const { state, setRange, setTheme, fetchData } = useWeather()
+const { isSubscribed } = usePushNotifications()
 
 const RANGES = [
   { key: '24h', label: '24H' },
@@ -45,6 +47,12 @@ const THEMES = [
         :model-value="state.theme"
         @update:model-value="setTheme"
       />
+
+      <button class="action-btn alert-btn" @click="$emit('open-alerts')">
+        <span class="btn-icon">⚡</span>
+        <span>ALERTS</span>
+        <span v-if="isSubscribed" class="active-badge"></span>
+      </button>
 
       <button class="action-btn" @click="fetchData()">SYNC API</button>
       <button class="action-btn" @click="$emit('reset-zoom')">RESET ZOOM</button>
@@ -123,5 +131,21 @@ const THEMES = [
 }
 .action-btn:hover {
   color: var(--text);
+}
+.alert-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+.btn-icon {
+  font-size: 13px;
+}
+.active-badge {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #16c089;
+  box-shadow: 0 0 6px #16c089;
 }
 </style>
