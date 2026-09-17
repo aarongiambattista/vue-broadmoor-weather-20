@@ -172,11 +172,19 @@ async function fetchData(forceHours = null) {
     const [weatherRes, statsRes, yearAgoRes] = await Promise.all([
       fetch(`${API_BASE}/api/GetWeather?hours=${targetHours}`),
       fetch(`${API_BASE}/api/GetWeatherStats`),
-      fetch(`${API_BASE}/api/GetWeatherYearAgo`),
+      fetch(`${API_BASE}/api/GetWeatherYearAgo`).catch(() => ({ ok: false })),
     ])
     const data = await weatherRes.json()
     const stats = await statsRes.json()
-    const yearAgoData = await yearAgoRes.json()
+    
+    let yearAgoData = []
+    if (yearAgoRes && yearAgoRes.ok) {
+      try {
+        yearAgoData = await yearAgoRes.json()
+      } catch (e) {
+        console.warn('Failed to parse year ago data', e)
+      }
+    }
 
     state.rows = Array.isArray(data) ? data : []
     state.yearAgoRows = Array.isArray(yearAgoData) ? yearAgoData : []
