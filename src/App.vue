@@ -19,6 +19,7 @@ import UvChart from './components/UvChart.vue'
 import SolarChart from './components/SolarChart.vue'
 import LightningProximity from './components/LightningProximity.vue'
 import StormPrediction from './components/StormPrediction.vue'
+import YearAgoChart from './components/YearAgoChart.vue'
 import RecordsStrip from './components/RecordsStrip.vue'
 import AlertSettingsModal from './components/AlertSettingsModal.vue'
 import { useWeather } from '@/composables/useWeather'
@@ -33,12 +34,14 @@ const comfortRef = useTemplateRef('comfortRef')
 const pressRef = useTemplateRef('pressRef')
 const uvRef = useTemplateRef('uvRef')
 const solarRef = useTemplateRef('solarRef')
+const yearAgoRef = useTemplateRef('yearAgoRef')
 
 function onResetZoom() {
   comfortRef.value?.resetZoom()
   pressRef.value?.resetZoom()
   uvRef.value?.resetZoom()
   solarRef.value?.resetZoom()
+  yearAgoRef.value?.resetZoom()
 }
 
 let onVisibility, onResume
@@ -108,6 +111,11 @@ onBeforeUnmount(() => {
       <div class="row">
         <LightningProximity />
         <StormPrediction />
+      </div>
+
+      <!-- Year Over Year -->
+      <div class="row">
+        <YearAgoChart ref="yearAgoRef" />
       </div>
 
       <!-- Records -->

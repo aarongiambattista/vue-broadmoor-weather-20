@@ -49,6 +49,7 @@ const state = reactive({
   lightningWindow: '24h',
   loadedHours: 0,
   rows: [],
+  yearAgoRows: [],
   stats: { stats30d: null, statsAllTime: null },
   isFetching: false,
   lastSyncTime: '--',
@@ -90,6 +91,7 @@ const current = computed(() => {
 })
 
 const series = computed(() => buildSeries(state.rows, state.range))
+const seriesYearAgo = computed(() => buildSeries(state.yearAgoRows, '24h'))
 const forecastInfo = computed(() => forecast(state.rows))
 const rose = computed(() => windRose(state.rows))
 const strikes = computed(() => deriveStrikes(state.rows))
@@ -167,14 +169,17 @@ async function fetchData(forceHours = null) {
     const hoursMap = { '24h': 24, '7d': 168, '30d': 720 }
     const targetHours = forceHours || hoursMap[state.range] || 24
 
-    const [weatherRes, statsRes] = await Promise.all([
+    const [weatherRes, statsRes, yearAgoRes] = await Promise.all([
       fetch(`${API_BASE}/api/GetWeather?hours=${targetHours}`),
       fetch(`${API_BASE}/api/GetWeatherStats`),
+      fetch(`${API_BASE}/api/GetWeatherYearAgo`),
     ])
     const data = await weatherRes.json()
     const stats = await statsRes.json()
+    const yearAgoData = await yearAgoRes.json()
 
     state.rows = Array.isArray(data) ? data : []
+    state.yearAgoRows = Array.isArray(yearAgoData) ? yearAgoData : []
     state.loadedHours = targetHours
     state.stats = {
       stats30d: stats?.stats30d || null,
@@ -230,6 +235,7 @@ export function useWeather() {
     // derived
     current,
     series,
+    seriesYearAgo,
     forecastInfo,
     rose,
     strikes,
